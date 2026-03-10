@@ -42,30 +42,43 @@ nestscore/
 │   ├── main.dart
 │   ├── app/
 │   │   ├── app.dart
-│   │   ├── router.dart               # GoRouter: /, /building/:id, /search, /leaderboard
+│   │   ├── router.dart               # GoRouter: /, /building/:id, /search, /leaderboard, /review/:id, /confession/:id, /feed, /profile
 │   │   └── theme.dart                # Navy #1A3A5C, Teal #008B8B, Orange #E87E1B
 │   ├── models/
 │   │   ├── building.dart             # Core model: nestScore, buildingName, photoUrl, etc.
-│   │   ├── review.dart
+│   │   ├── review.dart               # Anonymous review with 5 rating categories
+│   │   ├── confession.dart           # Anonymous building confession/post
 │   │   ├── violation.dart
 │   │   └── user_profile.dart
 │   ├── services/
-│   │   ├── firebase_service.dart     # Auth wrapper (anonymous sign-in, getUserHash)
+│   │   ├── firebase_service.dart     # Auth wrapper (anonymous sign-in, getUserHash SHA-256)
 │   │   ├── building_service.dart     # Firestore queries with city filtering
-│   │   └── review_service.dart
+│   │   ├── review_service.dart       # Submit, get, like, report reviews
+│   │   ├── confession_service.dart   # Submit, get, like, report confessions
+│   │   └── user_service.dart         # User profile CRUD, save/unsave buildings
 │   ├── providers/                    # Riverpod providers
 │   │   ├── building_provider.dart    # buildingProvider, mapBuildingsProvider, violationsProvider
 │   │   ├── search_provider.dart      # searchQuery, searchResults, scoreFilter
-│   │   └── auth_provider.dart
+│   │   ├── auth_provider.dart        # firebaseServiceProvider, authStateProvider
+│   │   ├── review_provider.dart      # reviewServiceProvider, buildingReviewsProvider, submission
+│   │   ├── confession_provider.dart  # confessionServiceProvider, building/city confessions
+│   │   └── profile_provider.dart     # userProfileProvider, userReviewsProvider, savedBuildings
 │   ├── screens/
 │   │   ├── home/home_screen.dart     # Google Maps with colour-coded markers + city filter chips
-│   │   ├── building/building_profile_screen.dart  # Street View hero + score + violations
+│   │   ├── building/building_profile_screen.dart  # Street View hero + score + violations + reviews + confessions + bookmark
 │   │   ├── search/search_screen.dart              # Debounced search + filters
-│   │   └── leaderboard/leaderboard_screen.dart    # Best / Most Issues tabs
+│   │   ├── leaderboard/leaderboard_screen.dart    # Best / Most Issues tabs
+│   │   ├── review/review_submission_screen.dart    # Star rating form (overall + 4 categories) + comment
+│   │   ├── confession/confession_submission_screen.dart  # Anonymous post form
+│   │   ├── confession/confessions_feed_screen.dart       # City-wide anonymous feed
+│   │   └── profile/profile_screen.dart             # My Reviews, Saved Buildings, Notification prefs
 │   └── widgets/
 │       ├── score_badge.dart          # Coloured score pill (green/yellow/red)
 │       ├── violation_card.dart       # Severity icon + description + date + status
-│       └── building_map_marker.dart  # Custom BitmapDescriptor with score colour
+│       ├── building_map_marker.dart  # Custom BitmapDescriptor with score colour
+│       ├── star_rating.dart          # 5-star rating widget (interactive + read-only)
+│       ├── review_card.dart          # Review display with stars, categories, like/report
+│       └── confession_card.dart      # Anonymous confession card with like/report
 │
 ├── fix2.py                           # Toronto scraper (v3 — CURRENT, correct fire + ZIP join)
 ├── mississauga_scraper.py            # Mississauga MARC ArcGIS scraper
@@ -91,8 +104,8 @@ nestscore/
 │
 ├── firebase.json                     # Firebase CLI config
 ├── .firebaserc                       # Project alias
-├── firestore.rules                   # Public read buildings, auth-only write reviews
-└── firestore.indexes.json            # Composite index on nestScore
+├── firestore.rules                   # Public read buildings, auth-only create reviews/confessions, likes/reports update only
+└── firestore.indexes.json            # Composite indexes: reviews(buildingId+createdAt), confessions(buildingId+createdAt), reviews(userHash+createdAt)
 ```
 
 ---
@@ -261,10 +274,17 @@ reviews/{reviewId}
   ├── verified (postal code check), createdAt
   └── likes, reports
 
+confessions/{confessionId}
+  ├── buildingId, userHash (anonymized SHA-256)
+  ├── text (max 500 chars)
+  ├── photoUrls[], createdAt
+  ├── likes, reports
+  └── flagged (auto-flag if reports exceed threshold)
+
 users/{userId}
   ├── savedBuildings[], reviewIds[]
   ├── isPro, proExpiresAt
-  └── notificationPrefs{}
+  └── notificationPrefs{neighbourPosted, monthlyReport}
 ```
 
 ---
@@ -333,16 +353,26 @@ https://maps.googleapis.com/maps/api/streetview?size=800x600&location={address},
 - `seed_firestore.js` loads all 4 city exports + SQLite enrichment
 - ~74,514 Firestore operations per seed
 
-### ✅ Flutter App — COMPLETE (Phases 1-3)
-- All screens built: Home (map), Building Profile, Search, Leaderboard
+### ✅ Flutter App — COMPLETE (Core + Engagement)
+- **Core screens:** Home (map), Building Profile, Search, Leaderboard
 - City filter chips, Google Maps markers, violation cards
 - Building names displayed via `displayName` getter (fallback to title-cased address)
 - Street View photos as hero image on building profile (CachedNetworkImage)
 - Riverpod state management, GoRouter navigation
 
+### ✅ Community & Engagement — COMPLETE
+- **Reviews:** Star rating form (overall + 4 categories), review cards with like/report, auto anonymous sign-in
+- **Confessions:** Anonymous building-specific posts, city-wide feed with pull-to-refresh
+- **Profile:** My Reviews list, Saved Buildings, Notification preference toggles
+- **Bookmark:** Save/unsave buildings from profile screen SliverAppBar action button
+- Building profile now shows: Info → Scores → Fire Status → Violations → Reviews → Confessions
+- Firestore rules deployed: reviews allow like/report updates, confessions collection live
+- Composite indexes deployed: reviews(buildingId+createdAt), confessions(buildingId+createdAt), reviews(userHash+createdAt)
+
 ### ⏳ Not Started Yet
 - ⏳ Cloud Functions (score recalculation, weekly data refresh)
-- ⏳ Review submission flow
+- ⏳ Push notifications ("Neighbour Just Posted", monthly building report card)
+- ⏳ Google Reviews integration (research needed — must respect ToS / no scraping)
 - ⏳ NestScore Pro (RevenueCat)
 - ⏳ App Store / Play Store submission
 - ⏳ Ottawa data (addresses privacy-suppressed — not actionable)
@@ -408,6 +438,22 @@ flutter build apk
 
 **NestScore is the only mobile app combining government violation data + resident reviews
 for the Canadian condo/apartment market — now across 4 cities.**
+
+---
+
+## Next Up — Google Reviews Research
+
+**Goal:** Explore whether we can enrich buildings with Google reviews data legally.
+
+**Key constraints:**
+- Google Maps Platform ToS **prohibits scraping** Google Maps/Places content
+- Google Places API has a **"Google Reviews Data" policy** — displaying reviews requires attribution and linking back to Google
+- Alternatives to research:
+  1. **Google Places API (New)** — `places.searchText()` or `places.getPlace()` returns `reviews[]` with author, rating, text. Allowed if you display Google attribution. Costs ~$17 per 1,000 requests (SKU: Place Details)
+  2. **Only aggregate data** — just pull the average rating + total review count (not full review text) to minimize copyright concerns
+  3. **Link out** — show "See X reviews on Google" with a deep link to Google Maps, no content copying
+- **Never scrape** Google Maps HTML or use unofficial APIs — this violates ToS and risks API key revocation
+- Safest approach: use Places API for `rating` (1-5) and `userRatingsTotal` only, display with Google attribution
 
 ---
 

@@ -21,7 +21,23 @@ service cloud.firestore {
         && request.resource.data.keys().hasAll(['buildingId', 'overall', 'createdAt'])
         && request.resource.data.overall >= 1
         && request.resource.data.overall <= 5;
-      allow update, delete: if false;
+      // Allow incrementing likes/reports only (no other field changes)
+      allow update: if request.auth != null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'reports']);
+      allow delete: if false;
+    }
+
+    // Confessions: authenticated users can create, anyone can read
+    match /confessions/{confessionId} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasAll(['buildingId', 'text', 'createdAt'])
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 500;
+      // Allow incrementing likes/reports only
+      allow update: if request.auth != null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'reports']);
+      allow delete: if false;
     }
 
     // User profiles: users can read/write only their own

@@ -239,8 +239,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       case 2:
         context.push('/leaderboard');
       case 3:
-        // TODO: Profile screen
-        break;
+        context.push('/profile');
     }
   }
 }

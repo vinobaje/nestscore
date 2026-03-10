@@ -17,19 +17,40 @@ class BuildingService {
 
   /// Get buildings with coordinates for map display.
   /// If [city] is provided, only returns buildings in that city.
+  /// When no city is selected, queries each city separately for balanced coverage.
   Future<List<Building>> getBuildingsWithCoordinates({
     String? city,
-    int limit = 500,
+    int limit = 2000,
   }) async {
-    Query<Map<String, dynamic>> query = _buildings
-        .where('latitude', isNotEqualTo: null);
-
     if (city != null) {
-      query = query.where('city', isEqualTo: city);
+      // Single city — query by city, filter for coords client-side
+      final snapshot = await _buildings
+          .where('city', isEqualTo: city)
+          .limit(limit)
+          .get();
+      return snapshot.docs
+          .map((doc) => Building.fromFirestore(doc))
+          .where((b) => b.hasCoordinates)
+          .toList();
     }
 
-    final snapshot = await query.limit(limit).get();
-    return snapshot.docs.map((doc) => Building.fromFirestore(doc)).toList();
+    // All cities — query each city separately for balanced map coverage
+    const cities = ['Toronto', 'Mississauga', 'Brampton', 'Montreal'];
+    final perCity = limit ~/ cities.length; // ~500 per city
+    final allBuildings = <Building>[];
+
+    for (final c in cities) {
+      final snapshot = await _buildings
+          .where('city', isEqualTo: c)
+          .limit(perCity)
+          .get();
+      allBuildings.addAll(
+        snapshot.docs
+            .map((doc) => Building.fromFirestore(doc))
+            .where((b) => b.hasCoordinates),
+      );
+    }
+    return allBuildings;
   }
 
   /// Search buildings by address prefix.

@@ -30,6 +30,19 @@ class ReviewService {
     return snapshot.docs.map((doc) => Review.fromFirestore(doc)).toList();
   }
 
+  /// Get reviews by a specific user (by userHash), newest first.
+  Future<List<Review>> getReviewsByUser(
+    String userHash, {
+    int limit = 20,
+  }) async {
+    final snapshot = await _reviews
+        .where('userHash', isEqualTo: userHash)
+        .orderBy('createdAt', descending: true)
+        .limit(limit)
+        .get();
+    return snapshot.docs.map((doc) => Review.fromFirestore(doc)).toList();
+  }
+
   /// Like a review.
   Future<void> likeReview(String reviewId) async {
     await _reviews.doc(reviewId).update({
