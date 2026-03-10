@@ -1,0 +1,38 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Buildings: public read, server-only write (Admin SDK)
+    match /buildings/{buildingId} {
+      allow read: if true;
+      allow write: if false;
+
+      // Subcollections: violations, fire_inspections, rentsafe_evaluations
+      match /{subcollection}/{docId} {
+        allow read: if true;
+        allow write: if false;
+      }
+    }
+
+    // Reviews: authenticated users can create, anyone can read
+    match /reviews/{reviewId} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasAll(['buildingId', 'overall', 'createdAt'])
+        && request.resource.data.overall >= 1
+        && request.resource.data.overall <= 5;
+      allow update, delete: if false;
+    }
+
+    // User profiles: users can read/write only their own
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Leaderboards: public read, server-only write
+    match /leaderboards/{monthYear} {
+      allow read: if true;
+      allow write: if false;
+    }
+  }
+}

@@ -1,0 +1,59 @@
+# Firebase
+serviceAccountKey.json
+.firebase/
+
+# Node
+node_modules/
+package-lock.json
+
+# Flutter
+build/
+.dart_tool/
+.packages
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# iOS
+ios/Pods/
+ios/.symlinks/
+ios/Flutter/Generated.xcconfig
+ios/Flutter/flutter_export_environment.sh
+
+# Android
+android/.gradle/
+android/local.properties
+android/key.properties
+*.jks
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Databases (large binary — regenerate with scrapers)
+*.db
+
+# Export JSONs (large — regenerate with scrapers then seed)
+nestscore_export.json
+mississauga_export.json
+montreal_export.json
+brampton_export.json
+nestscore_test_export.json
+tssa_stats.json
+
+# TSSA historical CSVs (large — downloaded from Wayback Machine)
+tssa_*.csv
+
+# Misc
+Claude.pdf
+nestscore_README.md
+.metadata
+.claude/

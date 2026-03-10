@@ -1,0 +1,14 @@
+{
+  "name": "nestscore-seeder",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Firestore seeding script for NestScore",
+  "scripts": {
+    "seed": "node seed_firestore.js",
+    "seed:dry": "DRY_RUN=1 node seed_firestore.js"
+  },
+  "dependencies": {
+    "firebase-admin": "^12.0.0",
+    "better-sqlite3": "^11.0.0"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "616545213416",
+    "project_id": "nestscore-e8aed",
+    "storage_bucket": "nestscore-e8aed.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:616545213416:android:f9a9fd0b549b0c1e58625d",
+        "android_client_info": {
+          "package_name": "com.stoneycreek.nestscore"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAzSAXN4lgqQ3uBm_cB3o9RAoztC1kw6gE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
